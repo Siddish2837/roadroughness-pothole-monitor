@@ -1,0 +1,89 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: road_data
+// Fields:
+//   - lat: number (required) - Latitude
+//   - lng: number (required) - Longitude
+//   - roughness: number (required, 0-10) - Roughness score
+//   - timestamp: timestamp (required) - Time of reading
+//   - source: string (required, 'esp32' | 'mobile') - Data source
+//   - userId: string (optional) - User ID if from mobile
+//
+// Collection: complaints
+// Fields:
+//   - lat: number (required) - Latitude
+//   - lng: number (required) - Longitude
+//   - description: string (required, max 500 chars) - Issue description
+//   - status: string (required, 'pending' | 'in-progress' | 'resolved') - Status
+//   - timestamp: timestamp (required) - Time of report
+//   - userId: string (required) - User ID of reporter
+//   - photoUrl: string (optional) - Photo URL
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "amulyakypa10@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidRoadData(data) {
+      return data.lat is number && data.lng is number &&
+             data.roughness is number && data.roughness >= 0 && data.roughness <= 10 &&
+             data.timestamp is timestamp &&
+             data.source in ['esp32', 'mobile'];
+    }
+
+    function isValidComplaint(data) {
+      return data.lat is number && data.lng is number &&
+             data.description is string && data.description.size() > 0 && data.description.size() <= 500 &&
+             data.status in ['pending', 'in-progress', 'resolved'] &&
+             data.timestamp is timestamp &&
+             data.userId is string;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isOwner(userId) && 
+        (!('role' in request.resource.data) || request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    match /road_data/{dataId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidRoadData(request.resource.data);
+      allow update, delete: if isAdmin();
+    }
+
+    match /complaints/{complaintId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidComplaint(request.resource.data) && 
+                    request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && (
+        (isOwner(resource.data.userId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['description', 'photoUrl'])) ||
+        isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "name": "RoadRoughness - Pothole & Road Quality Monitor",
+  "description": "Real-time road roughness detection and mapping using ESP32 and mobile sensors. Features color-coded Google Maps visualization and a community reporting system.",
+  "requestFramePermissions": ["geolocation"]
+}

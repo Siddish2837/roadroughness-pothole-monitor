@@ -1,0 +1,43 @@
+{
+  "entities": {
+    "RoadData": {
+      "title": "Road Data",
+      "description": "Sensor readings for road roughness mapping",
+      "type": "object",
+      "properties": {
+        "lat": { "type": "number", "description": "Latitude" },
+        "lng": { "type": "number", "description": "Longitude" },
+        "roughness": { "type": "number", "description": "Roughness score (0-10)" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Time of reading" },
+        "source": { "type": "string", "enum": ["esp32", "mobile"], "description": "Data source" },
+        "userId": { "type": "string", "description": "User ID if from mobile" }
+      },
+      "required": ["lat", "lng", "roughness", "timestamp", "source"]
+    },
+    "Complaint": {
+      "title": "Road Complaint",
+      "description": "User-submitted road issue report",
+      "type": "object",
+      "properties": {
+        "lat": { "type": "number", "description": "Latitude" },
+        "lng": { "type": "number", "description": "Longitude" },
+        "description": { "type": "string", "description": "Issue description" },
+        "status": { "type": "string", "enum": ["pending", "in-progress", "resolved"], "description": "Status of repair" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Time of report" },
+        "userId": { "type": "string", "description": "User ID of reporter" },
+        "photoUrl": { "type": "string", "description": "Optional photo URL" }
+      },
+      "required": ["lat", "lng", "description", "status", "timestamp", "userId"]
+    }
+  },
+  "firestore": {
+    "road_data/{dataId}": {
+      "schema": "RoadData",
+      "description": "Collection of road roughness readings"
+    },
+    "complaints/{complaintId}": {
+      "schema": "Complaint",
+      "description": "Collection of user-submitted road complaints"
+    }
+  }
+}
